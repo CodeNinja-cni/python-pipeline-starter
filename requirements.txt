@@ -1,2 +1,2 @@
-# Python dependencies for the project.
-# Add external packages here as the pipeline grows.
+duckdb>=1.1.0
+pytest>=8.0.0
