@@ -5,9 +5,19 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from measures import (
+    compute_measures_summary,
+    median_time_to_close,
+    open_backlog,
+    p90_time_to_close,
+    share_closed_within_sla,
+    ticket_volume,
+)
+
 st.set_page_config(page_title="CivicPulse Dashboard", page_icon="📊", layout="wide")
 
 GOLD_DATA_PATH = Path("data/gold/fact_service_requests.parquet")
+SLA_MAX_HOURS = 24.0
 
 
 @st.cache_data
@@ -17,7 +27,6 @@ def load_data() -> pd.DataFrame:
         df["created_date"] = pd.to_datetime(df["created_date"]).dt.date
         return df
 
-    # Built-in fallback dataset so the hosted dashboard always renders cleanly
     rng = np.random.default_rng(42)
     n_rows = 1200
     base_date = datetime(2026, 11, 1).date()
@@ -46,6 +55,25 @@ def load_data() -> pd.DataFrame:
     )
 
 
+def build_report_rows(dataframe: pd.DataFrame) -> list[dict[str, object]]:
+    """Build category summary rows using canonical definitions from measures.py."""
+    rows: list[dict[str, object]] = []
+    for category, group in dataframe.groupby("category", sort=False):
+        summary = compute_measures_summary(group, max_hours=SLA_MAX_HOURS)
+        sla_share = summary["share_closed_within_sla"]
+        rows.append(
+            {
+                "Category": category,
+                "Volume": summary["volume"],
+                "Median Close (hrs)": summary["median_time_to_close_hours"],
+                "P90 Close (hrs)": summary["p90_time_to_close_hours"],
+                "Open Backlog": summary["open_backlog"],
+                "SLA Share (%)": round(sla_share * 100, 1) if sla_share is not None else None,
+            }
+        )
+    return sorted(rows, key=lambda r: int(r["Volume"]), reverse=True)
+
+
 df = load_data()
 
 st.title("CivicPulse — Municipal Service Analytics")
@@ -53,7 +81,9 @@ st.title("CivicPulse — Municipal Service Analytics")
 # --- Sidebar Filters ---
 st.sidebar.header("Filters")
 min_date, max_date = df["created_date"].min(), df["created_date"].max()
-date_range = st.sidebar.date_input("Date Range", value=(min_date, max_date), min_value=min_date, max_value=max_date)
+date_range = st.sidebar.date_input(
+    "Date Range", value=(min_date, max_date), min_value=min_date, max_value=max_date
+)
 
 all_categories = sorted(df["category"].dropna().unique().tolist())
 selected_categories = st.sidebar.multiselect("Category", options=all_categories, default=all_categories)
@@ -77,16 +107,26 @@ if filtered_df.empty:
     st.warning("No records match the current filter selection. Adjust your filters in the sidebar.")
     st.stop()
 
-# --- KPI Metrics ---
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Total Requests", f"{len(filtered_df):,}")
-c2.metric("Resolution Rate", f"{(filtered_df['status'] == 'Resolved').mean() * 100:.1f}%")
-c3.metric("Avg Resolution Time", f"{filtered_df['resolution_hours'].mean():.1f} hrs")
-c4.metric("SLA Compliance", f"{filtered_df['sla_met'].mean() * 100:.1f}%")
+# --- KPI Metrics (all sourced from measures.py) ---
+vol = ticket_volume(filtered_df)
+med_hrs = median_time_to_close(filtered_df)
+p90_hrs = p90_time_to_close(filtered_df)
+backlog = open_backlog(filtered_df)
+sla_share = share_closed_within_sla(filtered_df, max_hours=SLA_MAX_HOURS)
+
+c1, c2, c3, c4, c5 = st.columns(5)
+c1.metric("Volume", f"{vol:,}")
+c2.metric("Median Close", f"{med_hrs:.1f} hrs" if med_hrs is not None else "N/A")
+c3.metric("P90 Close", f"{p90_hrs:.1f} hrs" if p90_hrs is not None else "N/A")
+c4.metric("Open Backlog", f"{backlog:,}")
+c5.metric(
+    f"Closed <= {SLA_MAX_HOURS:.0f}h",
+    f"{sla_share * 100:.1f}%" if sla_share is not None else "N/A",
+)
 
 st.divider()
 
-# --- Daily Trend Chart & Ranked Table ---
+# --- Daily Trend Chart & Ranked Category Report ---
 left_col, right_col = st.columns([1.2, 1])
 
 with left_col:
@@ -107,25 +147,8 @@ with left_col:
     st.plotly_chart(fig, use_container_width=True)
 
 with right_col:
-    st.subheader("Ranked Service Categories")
-    ranked = (
-        filtered_df.groupby("category", as_index=False)
-        .agg(
-            total_requests=("request_id", "count"),
-            avg_hours=("resolution_hours", "mean"),
-            sla_pct=("sla_met", lambda s: round(s.mean() * 100, 1)),
-        )
-        .sort_values("total_requests", ascending=False)
-        .reset_index(drop=True)
-    )
-    ranked.insert(0, "Rank", ranked.index + 1)
-    ranked["avg_hours"] = ranked["avg_hours"].round(1)
-    ranked = ranked.rename(
-        columns={
-            "category": "Category",
-            "total_requests": "Requests",
-            "avg_hours": "Avg Resolution (hrs)",
-            "sla_pct": "SLA Met (%)",
-        }
-    )
-    st.dataframe(ranked, use_container_width=True, hide_index=True, height=380)
+    st.subheader("Category Summary Report")
+    report_df = pd.DataFrame(build_report_rows(filtered_df))
+    if not report_df.empty:
+        report_df.insert(0, "Rank", report_df.index + 1)
+    st.dataframe(report_df, use_container_width=True, hide_index=True, height=380)
