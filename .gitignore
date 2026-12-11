@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 *.pyo
+.pytest_cache/
+.ruff_cache/
 
 # Virtual environments
 .venv/
@@ -10,6 +12,12 @@ env/
 
 # Environment variables
 .env
+
+# Generated data (recreated by running pipeline.py)
+*.duckdb
+*.duckdb.wal
+data/gold/
+data/*.duckdb
 
 # IDE settings
 .vscode/
