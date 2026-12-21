@@ -94,22 +94,38 @@ def run_pipeline(
 
     summary = generate_report(db_file, max_hours=max_hours)
     print(f"Summary report (SLA <= {max_hours}h): {summary}")
-    return {"files": [str(f) for f in files], **totals, "tables": counts,
-            "gold_rows": gold_rows, "summary": summary}
+    return {
+        "files": [str(f) for f in files],
+        **totals,
+        "tables": counts,
+        "gold_rows": gold_rows,
+        "summary": summary,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the CivicPulse Phase 1 pipeline.")
-    parser.add_argument("--input", default=str(DEFAULT_INPUT),
-                        help="Monthly CSV file, or a directory of CSV files "
-                             "(default: data/sample)")
-    parser.add_argument("--db", default=str(DEFAULT_DB),
-                        help="DuckDB database path (default: data/civic_pulse.duckdb)")
-    parser.add_argument("--gold", default=str(DEFAULT_GOLD),
-                        help="Dashboard Parquet output path "
-                             "(default: data/gold/fact_service_requests.parquet)")
-    parser.add_argument("--sla-hours", type=float, default=24.0,
-                        help="SLA threshold in hours for the summary (default: 24)")
+    parser.add_argument(
+        "--input",
+        default=str(DEFAULT_INPUT),
+        help="Monthly CSV file, or a directory of CSV files (default: data/sample)",
+    )
+    parser.add_argument(
+        "--db",
+        default=str(DEFAULT_DB),
+        help="DuckDB database path (default: data/civic_pulse.duckdb)",
+    )
+    parser.add_argument(
+        "--gold",
+        default=str(DEFAULT_GOLD),
+        help="Dashboard Parquet output path (default: data/gold/fact_service_requests.parquet)",
+    )
+    parser.add_argument(
+        "--sla-hours",
+        type=float,
+        default=24.0,
+        help="SLA threshold in hours for the summary (default: 24)",
+    )
     args = parser.parse_args(argv)
     run_pipeline(args.input, args.db, args.gold, max_hours=args.sla_hours)
     return 0
