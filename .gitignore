@@ -25,3 +25,4 @@ data/*.duckdb
 
 # Operating system
 .DS_Store
+TB_tickets_2025_11.csv

@@ -35,3 +35,21 @@ if __name__ == "__main__":
     row_counts = run_sql_tables(default_db)
     for table, count in row_counts.items():
         print(f"{table}: {count} rows")
+
+
+
+
+def export_gold_parquet(db_path: str | Path, out_path: str | Path) -> int:
+    """Export fact_tickets from DuckDB to a Parquet file and return row count."""
+    db_file = Path(db_path)
+    out_file = Path(out_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
+    with duckdb.connect(str(db_file), read_only=True) as con:
+        row_count = con.execute("SELECT COUNT(*) FROM fact_tickets").fetchone()[0]
+        con.execute(
+            "COPY (SELECT * FROM fact_tickets) TO ? (FORMAT PARQUET)",
+            [str(out_file)],
+        )
+
+    return int(row_count)
