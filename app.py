@@ -29,6 +29,11 @@ REPO_ROOT = Path(__file__).resolve().parent
 GOLD_DATA_PATH = REPO_ROOT / "data" / "gold" / "fact_service_requests.parquet"
 SLA_MAX_HOURS = 24.0
 REQUIRED_COLUMNS = ["request_id", "created_date", "category", "area", "status", "resolution_hours"]
+COLUMN_ALIASES = {
+    "request_id": "ticket_id",
+    "category": "issue_name",
+    "status": "state",
+}
 
 
 def synthetic_demo_data() -> pd.DataFrame:
@@ -62,13 +67,26 @@ def synthetic_demo_data() -> pd.DataFrame:
     )
 
 
+def _normalize_gold_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Map warehouse gold column names onto the dashboard contract if needed."""
+    normalized = df.copy()
+    for target, source in COLUMN_ALIASES.items():
+        if target not in normalized.columns and source in normalized.columns:
+            normalized[target] = normalized[source]
+    if "is_closed" not in normalized.columns and "status" in normalized.columns:
+        normalized["is_closed"] = (
+            normalized["status"].astype(str).str.strip().str.lower().isin({"closed", "resolved"})
+        )
+    return normalized
+
+
 def load_data(gold_path: str | Path = GOLD_DATA_PATH) -> tuple[pd.DataFrame, bool]:
     """Return (dataframe, is_demo). Raises ValueError with a clear message if
     the gold file exists but does not match the dashboard contract."""
     path = Path(gold_path)
     if not path.exists():
         return synthetic_demo_data(), True
-    df = pd.read_parquet(path)
+    df = _normalize_gold_columns(pd.read_parquet(path))
     missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
     if missing:
         raise ValueError(
