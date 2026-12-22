@@ -181,3 +181,69 @@ without caring about header case, so files with headers like
 DuckDB, and known columns are renamed to one canonical spelling; and the
 README Docker example now notes that the dashboard container needs the
 same data mount as the pipeline container.
+
+## 13. Privacy and rebuild check (2026-12-21 internship task)
+
+Task: prove no personal data appears outside the raw files, and that
+deleting the database and running one command rebuilds everything.
+
+What was found first: the current main branch did not run as checked
+out. The sample data folder was missing, so `python pipeline.py` failed
+with file not found. Several fixed files had been uploaded flattened at
+the repo root instead of in `src/`, `tests/`, and `docs/`, the README
+had been overwritten by the archived-notebooks readme, and `ReadMe.md`
+was back, colliding with `README.md` on Mac and Windows. The newer
+loader in `src/` did scrub personal fields, which was the right idea,
+but it skipped the date normalization and validation, and the gold
+export did not match the dashboard columns.
+
+Fix: restored the folder structure (loader, validation, and reason
+codes in `src/`; tests in `tests/`; sample data in `data/sample/`;
+design and team roles in `docs/`), removed the flattened duplicates
+and the colliding `ReadMe.md`, and kept the scrubbing idea, extended:
+personal columns (`CUST_NAME`, `PHONE`, plus name, mobile, email, and
+address variants) are now dropped at load time, so they stay only in
+the raw CSV files and never reach any table, export, or dashboard.
+`new_app.py` and `newest_app.py` were left as they are; the team should
+pick one dashboard file eventually so there is a single source of truth.
+
+Proof: `tests/test_privacy_rebuild.py` runs fake personal values
+through the pipeline and checks every table, the gold export, and the
+dashboard data, plus a delete-the-database rebuild test.
+`scripts/check_personal_data.py` searches the repo and classifies each
+hit. The short dated note is `docs/privacy-rebuild-check.md`. Lesson:
+a check you cannot rerun is just an opinion, so the proof lives in
+tests and a script, not only in this file.
+
+## 14. Independent verification of the privacy/rebuild work
+
+An independent reviewer probed the section 13 work with its own data
+instead of trusting the tests. The core claims held: no genuine personal
+data in the repo or outputs, and delete-and-rebuild reproduced every
+number. It also found real gaps, now fixed:
+
+- `scripts/check_personal_data.py` matched field names case-sensitively
+  (the `re.IGNORECASE` flag was inside a comment), missed formatted phone
+  numbers and emails, did not treat `measures.py` as output code, and
+  never searched the sample data. A planted lowercase leak passed with
+  "OK". All fixed, with a test that plants leaks and expects failure.
+- The loader dropped only the seven listed personal columns, so a column
+  named `FULL_NAME` or `PHONE_NUMBER` would have been stored. The loader
+  now allowlists: only the required and optional ticket columns are ever
+  stored, and older databases have non-allowlisted columns dropped from
+  both `tickets_raw` and `rejects`. One caveat stays: dropped values can
+  linger as bytes inside an old `.duckdb` file, so delete and rebuild to
+  purge them completely.
+- One measures test could pass even if boolean `is_closed` handling
+  broke, because its two rows cancelled out. It now asserts each case
+  separately with different hours.
+- `Correction_of_tests.ipynb` moved to `notebooks/archive/` where the
+  docs always said it was, with a warning not to run it on real files.
+  `newest_app.py` had a dead "outage log not yet present" banner (the
+  check ran after the column was defaulted in) and deprecated Streamlit
+  width arguments; both fixed. Relative `--db`/`--gold`/`--input` paths
+  now always mean "relative to where you run the command"; the defaults
+  are absolute repo paths, so no-flag runs work from anywhere.
+
+Lesson: a checker that only ever runs on a clean repo proves nothing.
+Plant the leak and watch it fail.

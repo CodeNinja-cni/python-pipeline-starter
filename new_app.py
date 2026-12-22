@@ -1,6 +1,6 @@
 """CivicPulse dashboard (Streamlit).
 
-Run with:  streamlit run app.py
+Run with:  streamlit run new_app.py
 
 Importing this module does not execute the UI, so tests can import it safely.
 The dashboard reads data/gold/fact_service_requests.parquet, which the

@@ -1,6 +1,6 @@
 """CivicPulse dashboard (Streamlit).
 
-Run with:  streamlit run app.py
+Run with:  streamlit run newest_app.py
 
 Importing this module does not execute the UI, so tests can import it safely.
 The dashboard reads data/gold/fact_service_requests.parquet, which the
@@ -113,7 +113,8 @@ def load_data(gold_path: str | Path = GOLD_DATA_PATH) -> tuple[pd.DataFrame, boo
     the gold file exists but does not match the dashboard contract."""
     path = Path(gold_path)
     if not path.exists():
-        df, _ = normalize_outage_column(synthetic_demo_data())
+        df, has_outage_col = normalize_outage_column(synthetic_demo_data())
+        df.attrs["has_outage_col"] = has_outage_col
         return df, True
     df = pd.read_parquet(path)
     missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
@@ -128,7 +129,11 @@ def load_data(gold_path: str | Path = GOLD_DATA_PATH) -> tuple[pd.DataFrame, boo
     df["category"] = df["category"].fillna("UNKNOWN")
     df["area"] = df["area"].fillna("Unknown")
     df["status"] = df["status"].fillna("Open")
-    df, _ = normalize_outage_column(df)
+    df, has_outage_col = normalize_outage_column(df)
+    # Remember whether source data really had an outage column; after
+    # normalization it always exists, so checking later always says yes
+    # and the "not yet present" banner would never show.
+    df.attrs["has_outage_col"] = has_outage_col
     return df, False
 
 
@@ -245,8 +250,8 @@ def main() -> None:
     @st.cache_data
     def cached_load() -> tuple[pd.DataFrame, bool, bool]:
         loaded_df, demo_flag = load_data()
-        normalized_df, has_outage_col = normalize_outage_column(loaded_df)
-        return normalized_df, demo_flag, has_outage_col
+        has_outage_col = bool(loaded_df.attrs.get("has_outage_col", False))
+        return loaded_df, demo_flag, has_outage_col
 
     try:
         df, is_demo, has_outage_col = cached_load()
@@ -393,7 +398,7 @@ def main() -> None:
             labels={"created_date": "Date", "requests": "Service Requests"},
         )
         fig.update_layout(margin={"l": 10, "r": 10, "t": 10, "b": 10}, height=380)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with right_col:
         st.subheader("Category Summary Report")
         report_df = pd.DataFrame(
@@ -404,7 +409,7 @@ def main() -> None:
         )
         if not report_df.empty:
             report_df.insert(0, "Rank", range(1, len(report_df) + 1))
-        st.dataframe(report_df, use_container_width=True, hide_index=True, height=380)
+        st.dataframe(report_df, width="stretch", hide_index=True, height=380)
 
     st.divider()
     st.header("Report Charts")
@@ -423,7 +428,7 @@ def main() -> None:
             color_discrete_map={"Closed": "#4C78A8", "Open": "#E45756"},
         )
         fig1.update_layout(**chart_layout)
-        st.plotly_chart(fig1, use_container_width=True)
+        st.plotly_chart(fig1, width="stretch")
 
     with chart2_col:
         st.subheader("Median Hours to Close by Category")
@@ -445,7 +450,7 @@ def main() -> None:
                 annotation_position="top left",
             )
             fig2.update_layout(**chart_layout)
-            st.plotly_chart(fig2, use_container_width=True)
+            st.plotly_chart(fig2, width="stretch")
             st.caption("Closed tickets only. Categories with no closed tickets are not shown.")
 
     with chart3_col:
@@ -458,7 +463,7 @@ def main() -> None:
             color_discrete_sequence=["#E45756"],
         )
         fig3.update_layout(**chart_layout)
-        st.plotly_chart(fig3, use_container_width=True)
+        st.plotly_chart(fig3, width="stretch")
 
 
 if __name__ == "__main__":

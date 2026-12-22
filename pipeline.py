@@ -28,12 +28,14 @@ DEFAULT_GOLD = REPO_ROOT / "data" / "gold" / "fact_service_requests.parquet"
 
 
 def _resolve(path_value: str | Path) -> Path:
-    """Resolve a user-supplied path against the cwd, falling back to the repo root."""
-    path = Path(path_value).expanduser()
-    if path.is_absolute() or path.exists():
-        return path
-    repo_relative = REPO_ROOT / path
-    return repo_relative if repo_relative.exists() else path
+    """Resolve a user-supplied path the standard way: relative means cwd.
+
+    The defaults are absolute paths under the repo root, so running with no
+    flags works from any directory and always writes to the repo's data/
+    folder. An explicit relative --db/--gold/--input is relative to where
+    you run the command, never silently redirected to the repo.
+    """
+    return Path(path_value).expanduser()
 
 
 def generate_report(db_path: str | Path, max_hours: float = 24.0) -> dict[str, int | float | None]:
