@@ -1,0 +1,20 @@
+input_path: "data/daily_counts.parquet"   # or .csv
+output_dir: "outputs/backtest"
+
+columns:
+  date: "ticket_date"
+  group: "issue_group"
+  area: "area"
+  target: "ticket_count"
+  is_outage: "is_area_outage"             # optional; used if present (N13)
+  issue_type: "issue_type"                # optional; used to drop install/billing/TEST
+
+# Fixed, hand-picked, ascending cut-off dates (inclusive end of train window)
+cutoffs:
+  - "2026-07-31"
+  - "2026-08-31"
+  - "2026-09-30"
+
+horizon_days: 14
+min_train_days: 60
+seasonal_lag_weeks: 1   # Same weekday in earlier weeks (N2 baseline)

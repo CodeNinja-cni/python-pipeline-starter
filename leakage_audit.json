@@ -1,0 +1,32 @@
+[
+  {
+    "split_id": 1,
+    "cutoff_date": "2026-07-31",
+    "train_min_date": "2026-01-01",
+    "train_max_date": "2026-07-31",
+    "test_min_date": "2026-08-01",
+    "test_max_date": "2026-08-14",
+    "overlap_count": 0,
+    "passed": true
+  },
+  {
+    "split_id": 2,
+    "cutoff_date": "2026-08-31",
+    "train_min_date": "2026-01-01",
+    "train_max_date": "2026-08-31",
+    "test_min_date": "2026-09-01",
+    "test_max_date": "2026-09-14",
+    "overlap_count": 0,
+    "passed": true
+  },
+  {
+    "split_id": 3,
+    "cutoff_date": "2026-09-30",
+    "train_min_date": "2026-01-01",
+    "train_max_date": "2026-09-30",
+    "test_min_date": "2026-10-01",
+    "test_max_date": "2026-10-14",
+    "overlap_count": 0,
+    "passed": true
+  }
+]
