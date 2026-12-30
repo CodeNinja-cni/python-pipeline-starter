@@ -31,7 +31,6 @@ def test_repeat_load_keeps_row_count_unchanged(tmp_path: Path) -> None:
     second_count = load_month_file(month_file, db_path)
     print(f"Row count after second load ({month_file.name}): {second_count}")
 
-    assert first_count > 0, "Expected at least one loaded row on first load"
-    assert second_count == first_count, (
-        f"Expected row count to stay {first_count} on repeat load, got {second_count}"
-    )
+    assert first_count["loaded_rows"] > 0, "Expected at least one loaded row on first load"
+    assert second_count["loaded_rows"] == 0, "Expected repeat load to insert 0 new rows"
+    assert first_count["raw_file_rows"] == first_count["loaded_rows"] + first_count["rejected_rows"]

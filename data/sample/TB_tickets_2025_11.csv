@@ -1,0 +1,13 @@
+TICKET_ID,CREATED,CLOSED,ISSUE,AREA,STATE,VIA,CUST_ID,PLAN
+T1,2025-11-01 09:00:00,2025-11-01 11:00:00,Slow Speed,Kochi,Closed,Web,C1,Fiber100
+T2,2025-11-01 10:30:00,2025-11-02 10:30:00,No Internet,Kochi,Closed,Phone,C2,Fiber200
+T3,2025-11-02 08:00:00,2025-11-02 14:00:00,Slow Speed,Ernakulam,Closed,Web,C3,Fiber100
+T4,2025-11-02 09:00:00,,No Internet,Kochi,Open,Phone,C4,Fiber200
+T5,2025-11-03 09:00:00,2025-11-04 21:00:00,Router Fault,Kochi,Closed,Web,C5,Fiber100
+T6,2025-11-03 10:00:00,2025-11-03 18:00:00,Billing Query,Ernakulam,Closed,Email,C6,Fiber200
+T7,2025-11-04 09:00:00,,Slow Speed,Kochi,In Progress,Web,C7,Fiber100
+T8,2025-11-04 12:00:00,2025-11-04 16:00:00,Billing Query,Kochi,Closed,Phone,C8,Fiber100
+T9,2025-11-05 09:00:00,2025-11-05 21:00:00,No Internet,Ernakulam,Closed,Web,C9,Fiber200
+T10,2025-11-05 10:00:00,,Router Fault,Ernakulam,Open,Email,C10,Fiber100
+,2025-11-05 11:00:00,,Slow Speed,Kochi,Open,Web,C11,Fiber100
+T11,2025-11-06 10:00:00,2025-11-06 09:00:00,Slow Speed,Kochi,Closed,Web,C12,Fiber100
